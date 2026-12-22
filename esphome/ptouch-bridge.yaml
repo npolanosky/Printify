@@ -1,0 +1,153 @@
+# Brother P-touch wireless bridge for Printify.
+# Needs a chip with USB host support (ESP32-S3 here; the C5/C3/C6 cannot do it).
+# The printer goes on the port wired to GPIO19/20, usually labelled "USB".
+
+substitutions:
+  name: ptouch-bridge
+  friendly_name: P-touch Bridge
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+# Logs must stay on UART0: the S3's native USB pins belong to the printer.
+logger:
+  hardware_uart: UART0
+  level: DEBUG
+
+# No Wi-Fi credentials here. Set them over serial (Improv) or through the
+# fallback access point; they are stored on the device and survive updates.
+wifi:
+  # Always powered, so favor quick replies and dependable .local lookups.
+  power_save_mode: none
+  ap:
+    ssid: ${friendly_name}
+    password: !secret ptouch_ap_password
+
+captive_portal:
+improv_serial:
+
+api:
+  encryption:
+    key: !secret ptouch_api_key
+  # Printing must keep working while Home Assistant is offline.
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+    password: !secret ptouch_ota_password
+
+usb_host:
+
+brother_ptouch:
+  id: ptouch
+  # Raw printing has no authentication, like any port 9100 network printer.
+  port: 9100
+  connected:
+    name: Printer connected
+  printing:
+    name: Printing
+  problem:
+    name: Problem
+  tape_width:
+    name: Tape width
+  status:
+    name: Status
+  model:
+    name: Model
+
+sensor:
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    update_interval: 60s
+
+# Status light (the board's built-in WS2812). Colors are listed in README.md.
+# DevKitC-1 v1.0 and most clones wire it to GPIO48, v1.1 to GPIO38. Driving the
+# unused pin is harmless as long as nothing else is wired to it.
+.status_led: &status_led
+  platform: esp32_rmt_led_strip
+  num_leds: 1
+  chipset: WS2812
+  rgb_order: GRB
+  rmt_symbols: 96  # the S3 has 192 to share between both pins
+  internal: true
+  default_transition_length: 0s
+  restore_mode: ALWAYS_OFF
+  effects:
+    - pulse:
+        name: Breathe
+        transition_length: 900ms
+        update_interval: 900ms
+        min_brightness: 5%
+        max_brightness: 40%
+    - pulse:
+        name: Blink
+        transition_length: 0s
+        update_interval: 400ms
+        min_brightness: 0%
+        max_brightness: 40%
+
+light:
+  - <<: *status_led
+    id: status_led_48
+    pin: GPIO48
+  - <<: *status_led
+    id: status_led_38
+    pin: GPIO38
+
+switch:
+  - platform: template
+    id: status_light
+    name: Status light
+    icon: mdi:led-on
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+interval:
+  - interval: 250ms
+    then:
+      - lambda: |-
+          struct Look { float r, g, b, brightness; const char *effect; };
+          static const Look LOOKS[] = {
+              {1, 0, 1, 0.4f, "Blink"},     // no printer on USB
+              {1, 0, 1, 0.4f, "None"},      // printer not answering
+              {1, 0.35f, 0, 0.4f, "Breathe"},  // overheating, will resume
+              {1, 0, 0, 0.4f, "Blink"},     // no tape, cover open, jam, ...
+              {0, 0.6f, 1, 0.4f, "Breathe"},   // printing
+              {0, 1, 0, 0.08f, "None"},     // ready
+              {0, 0, 1, 0.4f, "Blink"},     // no Wi-Fi
+              {0, 0, 0, 0, "None"},         // light switched off
+          };
+          static int shown = -1;
+          int look = id(ptouch).get_condition();
+          if (!wifi::global_wifi_component->is_connected()) look = 6;
+          if (!id(status_light).state) look = 7;
+          if (look == shown) return;
+          shown = look;
+          const Look &l = LOOKS[look];
+          for (auto *led : {id(status_led_48), id(status_led_38)}) {
+            auto call = led->make_call();
+            call.set_state(l.brightness > 0);
+            if (l.brightness > 0) {
+              call.set_rgb(l.r, l.g, l.b);
+              call.set_brightness(l.brightness);
+              call.set_effect(l.effect);
+            }
+            call.perform();
+          }
+
+button:
+  - platform: restart
+    name: Restart
