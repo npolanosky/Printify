@@ -1391,7 +1391,7 @@ img {
 .printify-builder__controls--tape {
   justify-content: flex-start;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: 16px;
@@ -1401,6 +1401,7 @@ img {
 
 .printify-builder__tape-toggles {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   flex: 0 0 auto;
@@ -1412,6 +1413,7 @@ img {
   margin-top: 0;
 }
 
+#labelBuilderPhotoWrap,
 #labelBuilderInvertWrap {
   flex: 0 0 auto;
   width: auto;
@@ -1612,6 +1614,14 @@ img {
   border: 1px solid var(--printify-line);
   background: color-mix(in srgb, var(--printify-card) 86%, transparent);
   color: var(--printify-ink);
+}
+
+#labelBuilderTapeWidth {
+  width: 208px;
+}
+
+#labelBuilderMode {
+  width: 172px;
 }
 
 .printify-builder__field--stacked select {

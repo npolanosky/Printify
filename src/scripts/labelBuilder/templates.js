@@ -294,6 +294,13 @@
       }
       builderCanvas.backgroundColor = '#ffffff';
 
+      // Templates saved before the canvas shrank to the printable area are
+      // taller; shift them so content keeps its place on the tape.
+      const savedHeight = Number(templateDocument?.canvas?.height) || 0;
+      const offsetY = ctx.isTapePrinter(state.currentPrinter) && savedHeight > nextHeight
+        ? (nextHeight - savedHeight) / 2
+        : 0;
+
       // Hydration rebuilds real builder objects through the same factories used
       // for new content so template restores keep textbox/code behavior intact.
       for (const templateObject of templateDocument?.objects || []) {
@@ -308,6 +315,10 @@
         }
 
         if (nextObject) {
+          if (offsetY) {
+            nextObject.set('top', nextObject.top + offsetY);
+            nextObject.setCoords();
+          }
           builderCanvas.add(nextObject);
         }
       }

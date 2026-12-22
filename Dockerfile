@@ -1,6 +1,6 @@
 FROM node:20-alpine
 
-RUN apk add --no-cache imagemagick
+RUN apk add --no-cache imagemagick font-dejavu
 
 WORKDIR /app
 COPY package.json package-lock.json ./

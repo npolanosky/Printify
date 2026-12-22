@@ -110,6 +110,14 @@
             Length (mm)
             <input id="labelBuilderTapeLength" type="number" min="1" step="1" value="60" inputmode="numeric">
           </label>
+          <label class="printify-builder__field printify-builder__field--stacked" id="labelBuilderModeField" for="labelBuilderMode" hidden>
+            Several Labels
+            <select id="labelBuilderMode">
+              <option value="cut">Cut each</option>
+              <option value="chain">Chain, less waste</option>
+              <option value="strip">One strip, hand cut</option>
+            </select>
+          </label>
           <div class="printify-builder__tape-toggles">
             <label class="printify-builder__field printify-builder__field--checkbox" for="labelBuilderTapeAutoLength">
               <input id="labelBuilderTapeAutoLength" type="checkbox" checked>
@@ -123,6 +131,14 @@
                 <span>Invert Print</span>
               </label>
               <span class="printify-builder__tooltip" role="tooltip">Use preview to see inverted image.</span>
+            </span>
+            <span class="printify-builder__tooltip-wrap" id="labelBuilderPhotoWrap" hidden>
+              <label class="printify-builder__field printify-builder__field--checkbox" for="labelBuilderPhotoShading">
+                <input id="labelBuilderPhotoShading" type="checkbox">
+                <span class="printify-builder__toggle" aria-hidden="true"></span>
+                <span>Photo Shading</span>
+              </label>
+              <span class="printify-builder__tooltip" role="tooltip">Keeps detail in photos. Leave off for text, icons and codes.</span>
             </span>
           </div>
         </div>

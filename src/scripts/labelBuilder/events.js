@@ -215,6 +215,12 @@
         state.invertPrintEnabled = Boolean(refs.invertPrintInput.checked);
         settings.setInvertPrintEnabled(state.currentPrinter?.id, state.invertPrintEnabled);
       });
+      refs.photoShadingInput?.addEventListener('change', () => {
+        settings.setPrinterOption(state.currentPrinter?.id, 'photoShading', Boolean(refs.photoShadingInput.checked));
+      });
+      refs.labelModeSelect?.addEventListener('change', () => {
+        settings.setPrinterOption(state.currentPrinter?.id, 'labelMode', refs.labelModeSelect.value);
+      });
 
       refs.canvasShell?.addEventListener('dragenter', event => {
         event.preventDefault();

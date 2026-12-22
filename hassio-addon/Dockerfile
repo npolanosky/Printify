@@ -13,7 +13,7 @@ FROM ${BUILD_FROM}
 ARG BUILD_VERSION=dev
 ARG PRINTIFY_REF=main
 
-RUN apk add --no-cache nodejs npm imagemagick git
+RUN apk add --no-cache nodejs npm imagemagick font-dejavu git
 
 WORKDIR /app
 # package-lock.json is not tracked upstream, so install rather than ci.

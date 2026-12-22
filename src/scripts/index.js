@@ -1424,6 +1424,8 @@
 
     return {
       invertPrint: printerOptions.invertPrint ? '1' : null,
+      photoShading: printerOptions.photoShading ? '1' : null,
+      labelMode: printerOptions.labelMode || null,
     };
   };
 
@@ -2593,6 +2595,15 @@
         appState.printerOptionState[printerId] = {
           ...(appState.printerOptionState[printerId] || {}),
           invertPrint: Boolean(enabled),
+        };
+        persistPrinterOptionState();
+      },
+      getPrinterOption: (printerId, key) => appState.printerOptionState?.[printerId]?.[key],
+      setPrinterOption: (printerId, key, value) => {
+        if (!printerId) return;
+        appState.printerOptionState[printerId] = {
+          ...(appState.printerOptionState[printerId] || {}),
+          [key]: value,
         };
         persistPrinterOptionState();
       },

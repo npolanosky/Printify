@@ -264,11 +264,18 @@
 
     // The label height in mm: the selected tape width, capped to the printer's
     // physical printable area when known (e.g. 24mm tape on an 18mm head → 18).
-    const getEffectiveTapeWidthMm = printer => {
-      const tapeWidthMm = state.currentTapeWidthMm || utils.getResolvedDefaultTapeWidth(printer) || 12;
+    // Brother printers also leave a margin on narrow tape, given per width in pins.
+    const getPrintableTapeWidthMm = (printer, tapeWidthMm) => {
+      const printablePx = Number(printer?.tapePrintablePx?.[tapeWidthMm]);
+      if (printablePx > 0) return (printablePx / 180) * 25.4;
       const maxPrintableMm = printer?.brotherMaxPrintableWidthMm || null;
       return maxPrintableMm ? Math.min(tapeWidthMm, maxPrintableMm) : tapeWidthMm;
     };
+
+    const getEffectiveTapeWidthMm = printer => getPrintableTapeWidthMm(
+      printer,
+      state.currentTapeWidthMm || utils.getResolvedDefaultTapeWidth(printer) || 12
+    );
 
     const getCurrentTapeCanvasSize = printer => {
       const tapeLengthMm = utils.normalizeTapeLengthMm(state.currentTapeLengthMm);
@@ -299,7 +306,12 @@
         ? `${exportLengthMm}mm auto`
         : `${utils.normalizeTapeLengthMm(state.currentTapeLengthMm)}mm`;
 
-      return `${state.currentTapeWidthMm}mm tape • ${lengthLabel} • ${builderCanvas.getWidth()} x ${builderCanvas.getHeight()} px`;
+      const loadedTape = Number(printer?.loadedTapeWidthMm) || null;
+      const tapeWarning = loadedTape && Math.abs(loadedTape - state.currentTapeWidthMm) > 1
+        ? ` • ⚠ ${loadedTape}mm tape is loaded`
+        : '';
+
+      return `${state.currentTapeWidthMm}mm tape • ${lengthLabel} • ${builderCanvas.getWidth()} x ${builderCanvas.getHeight()} px${tapeWarning}`;
     };
 
     const refreshBuilderMeta = () => {
@@ -323,6 +335,11 @@
       if (refs.invertWrap) {
         const showInvertToggle = tapeMode && Boolean(printer?.monochrome) && Number(printer?.monochromeBit) === 1;
         refs.invertWrap.hidden = !showInvertToggle;
+        if (refs.photoWrap) refs.photoWrap.hidden = !showInvertToggle;
+      }
+
+      if (refs.labelModeField) {
+        refs.labelModeField.hidden = !(tapeMode && printer?.printMode === 'brother');
       }
 
       if (!tapeMode) {
@@ -331,11 +348,10 @@
 
       if (refs.tapeWidthSelect) {
         const printerTapes = Array.isArray(printer?.tapes) ? printer.tapes : [];
-        const maxPrintableMm = printer?.brotherMaxPrintableWidthMm || null;
         refs.tapeWidthSelect.innerHTML = printerTapes.map(tapeWidth => {
-          const printableMm = maxPrintableMm ? Math.min(tapeWidth, maxPrintableMm) : tapeWidth;
-          const label = (maxPrintableMm && tapeWidth > maxPrintableMm)
-            ? `${tapeWidth} mm (${printableMm} mm printable)`
+          const printableMm = getPrintableTapeWidthMm(printer, tapeWidth);
+          const label = printableMm < tapeWidth
+            ? `${tapeWidth} mm (${Number(printableMm.toFixed(1))} mm printable)`
             : `${tapeWidth} mm`;
           return `<option value="${tapeWidth}">${label}</option>`;
         }).join('');
@@ -356,12 +372,27 @@
       if (refs.invertPrintInput) {
         refs.invertPrintInput.checked = state.invertPrintEnabled;
       }
+
+      if (refs.photoShadingInput) {
+        refs.photoShadingInput.checked = Boolean(settings.getPrinterOption(printer?.id, 'photoShading'));
+      }
+
+      if (refs.labelModeSelect) {
+        refs.labelModeSelect.value = settings.getPrinterOption(printer?.id, 'labelMode')
+          || (printer?.brotherChain ? 'chain' : 'cut');
+      }
     };
 
+    // Auto-fit calls this on every keystroke, so only send actual changes.
+    let lastPersistedTape = '';
     const persistTapePreference = async printer => {
       if (!isTapePrinter(printer) || !state.currentTapeWidthMm) {
         return;
       }
+
+      const nextPersistedTape = `${printer.id}:${state.currentTapeWidthMm}`;
+      if (nextPersistedTape === lastPersistedTape) return;
+      lastPersistedTape = nextPersistedTape;
 
       try {
         await fetch(`/printers/${encodeURIComponent(printer.id)}/preferences/tape`, {

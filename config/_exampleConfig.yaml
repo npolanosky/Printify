@@ -95,6 +95,8 @@ plugins:
 #      labelBuilder: true
 #      bundleCopies: false
 #      # brotherDevice: "/dev/usb/lp0"    # optional; auto-detected when omitted
+#      # brotherDevice: "tcp://192.168.1.50:9100"  # printer on the ESPHome
+#                                          # bridge (esphome/); works on any OS
 #      # brotherAutocut: true              # optional; cut after each label (default true)
 #      # brotherMargin: 14                 # leading/trailing feed in dots (default 14 =
 #                                          # ~2mm, the minimum pre-cut margin). Lower can
